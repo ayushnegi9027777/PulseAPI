@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PulseAPI | Performance Monitor</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
+    <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+</head>
+
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <div class="logo">ϟ</div>
+        <div>
+            <h1>Pulse<span>API</span></h1>
+            <p>API Performance Monitor</p>
+        </div>
+    </div>
+
+    <div class="connection">
+        <span id="connectionDot" class="dot"></span>
+        <span id="connectionText">Connecting...</span>
+    </div>
+</header>
+
+<main class="container">
+
+    <section class="hero">
+        <div>
+            <p class="eyebrow">MONITORING WORKSPACE</p>
+            <h2>Overview Dashboard</h2>
+            <p>Track availability, latency and API performance.</p>
+        </div>
+
+        <a href="/api/export" class="btn secondary">
+            Download CSV
+        </a>
+    </section>
+
+    <div id="notification" role="status" hidden></div>
+
+    <section class="stats-grid">
+
+        <article class="stat-card">
+            <div class="stat-label">Total APIs</div>
+            <div class="stat-value blue" id="totalApis">--</div>
+            <p>Registered endpoints</p>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-label">Overall Uptime</div>
+            <div class="stat-value green" id="uptime">--</div>
+            <p>Successful check percentage</p>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-label">Average Response</div>
+            <div class="stat-value purple" id="avgResponse">--</div>
+            <p>Recorded response time</p>
+        </article>
+
+        <article class="stat-card">
+            <div class="stat-label">Total Checks</div>
+            <div class="stat-value orange" id="totalChecks">--</div>
+            <p>Historical monitoring records</p>
+        </article>
+
+    </section>
+
+    <section class="panel">
+        <div class="section-heading">
+            <div>
+                <h3>Register New API</h3>
+                <p>Add a public HTTP or HTTPS endpoint.</p>
+            </div>
+        </div>
+
+        <form id="addApiForm" class="api-form">
+
+            <div class="field">
+                <label for="apiName">API Name</label>
+                <input id="apiName" type="text"
+                       placeholder="e.g. GitHub API"
+                       maxlength="100" required>
+            </div>
+
+            <div class="field">
+                <label for="apiUrl">Endpoint URL</label>
+                <input id="apiUrl" type="url"
+                       placeholder="https://api.github.com"
+                       maxlength="2048" required>
+            </div>
+
+            <div class="field">
+                <label for="checkInterval">Check Interval</label>
+                <select id="checkInterval">
+                    <option value="30">30 seconds</option>
+                    <option value="60" selected>1 minute</option>
+                    <option value="300">5 minutes</option>
+                    <option value="600">10 minutes</option>
+                    <option value="1800">30 minutes</option>
+                    <option value="3600">1 hour</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn primary"
+                    id="addButton">
+                + Add API
+            </button>
+
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="section-heading">
+            <div>
+                <h3>Monitored Endpoints</h3>
+                <p>Manage and inspect your registered APIs.</p>
+            </div>
+
+            <button id="refreshButton" class="btn secondary">
+                Refresh
+            </button>
+        </div>
+
+        <div class="filters">
+            <input type="search" id="searchInput"
+                   placeholder="Search APIs..."
+                   aria-label="Search APIs">
+
+            <select id="statusFilter" aria-label="Filter by status">
+                <option value="ALL">All statuses</option>
+                <option value="UP">Online</option>
+                <option value="DOWN">Offline</option>
+                <option value="PENDING">Pending</option>
+            </select>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>API / Endpoint</th>
+                        <th>Status</th>
+                        <th>HTTP Code</th>
+                        <th>Latency</th>
+                        <th>Interval</th>
+                        <th>Last Checked</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody id="apiTableBody"></tbody>
+            </table>
+        </div>
+
+        <p id="emptyState" class="empty-state">
+            Loading endpoints...
+        </p>
+    </section>
+
+    <section class="chart-grid">
+
+        <article class="panel">
+            <div class="section-heading">
+                <div>
+                    <h3>Response Time Trend</h3>
+                    <p>Latest 100 checks for selected API</p>
+                </div>
+            </div>
+
+            <select id="historySelect"
+                    aria-label="Select API for history">
+                <option value="">Select an API</option>
+            </select>
+
+            <div class="chart-container">
+                <canvas id="responseChart"></canvas>
+            </div>
+        </article>
+
+        <article class="panel">
+            <div class="section-heading">
+                <div>
+                    <h3>Availability Report</h3>
+                    <p>Successful vs failed checks</p>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="uptimeChart"></canvas>
+            </div>
+
+            <div class="availability">
+                <span class="green">
+                    Successful: <b id="successfulChecks">--</b>
+                </span>
+
+                <span class="red">
+                    Failed: <b id="failedChecks">--</b>
+                </span>
+            </div>
+        </article>
+
+    </section>
+
+    <section class="panel" id="historyPanel">
+        <div class="section-heading">
+            <div>
+                <h3>Monitoring History</h3>
+                <p id="historyTitle">Select an API to view logs.</p>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Checked At</th>
+                        <th>Status</th>
+                        <th>HTTP Code</th>
+                        <th>Response Time</th>
+                        <th>Error Details</th>
+                    </tr>
+                </thead>
+
+                <tbody id="historyTableBody"></tbody>
+            </table>
+        </div>
+
+        <p id="historyEmpty" class="empty-state">
+            No monitoring history selected.
+        </p>
+    </section>
+
+    <footer>
+        <p>PulseAPI · API Performance Monitoring System</p>
+        <p>Python · Flask · PostgreSQL</p>
+        <p id="lastRefresh">Waiting for data...</p>
+    </footer>
+
+</main>
+
+</body>
+</html>
